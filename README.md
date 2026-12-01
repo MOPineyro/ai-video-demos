@@ -1,11 +1,12 @@
 # fal demos for "Generative AI and AI Tools for Video Editing"
 
-Eight before/after demos, each pre-rendered with fal models and each with a `run.py` that reproduces it. Every demo folder has `input/`, `output/`, `run.py` and a `README.md` with the model IDs, runtime and a talking point.
+Eight before/after demos, each pre-rendered with fal models and each with a `run.py` that reproduces it, plus one toy diffusion example that runs on a CPU with no fal call. Every fal demo folder has `input/`, `output/`, `run.py` and a `README.md` with the model IDs, runtime and a talking point. The toy is in `00-toy-diffusion/` as a PyTorch script and a Colab notebook.
 
 ## Demos
 
 | # | Demo | Status | Runtime | Best comparison video |
 |---|---|---|---|---|
+| 00 | Toy diffusion on two moons (PyTorch on a CPU, no fal call) | Complete | 2 to 3 s to train and sample on a laptop CPU | No video. The figures are in `00-toy-diffusion/toy_diffusion.ipynb` |
 | 01 | Restore a 1923 film clip | Complete | Colorize 137 s, 2x upscale 4,390 s (73 min), 60 fps 37 s | `01-restore-1923/output/comparison_original_vs_restored_60fps.mp4` |
 | 02 | One prompt, three editors | Complete | 89 s wall, 3 jobs in parallel (40, 56, 89 s) | `02-one-prompt-three-editors/output/comparison_grid.mp4` |
 | 03 | Remove a person | Ran, but removal failed (ghosting) | 55 s processing, 121 s wall | `03-remove-object/output/comparison_zoom.mp4` |

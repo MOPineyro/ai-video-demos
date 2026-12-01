@@ -1,149 +1,200 @@
 #!/usr/bin/env python3
-"""Demo 00: toy diffusion. A small picture turns into noise, then noise turns back into it.
+"""Tiny 2D DDPM (Ho et al., 2020) on a two-moons dataset.
 
-  python3 toy_diffusion.py    # a second or two on a laptop CPU, numpy and Pillow only
+Intended as a slide-ready, CPU-friendly toy: trains in well under a minute,
+then writes figures of the data, the forward noising process, generated
+samples, and a few denoising trajectories.
 
-The denoiser is trained here on a single picture, so it memorizes that picture.
-That's enough to show the loop, but it can't invent new images.
+Forward process:  x_t = sqrt(ᾱ_t) x_0 + sqrt(1 - ᾱ_t) ε
+Training loss:    L = ||ε - ε_θ(x_t, t)||²
+Sampling:         ancestral DDPM step
+  x_{t-1} = 1/sqrt(α_t) * (x_t - (1-α_t)/sqrt(1-ᾱ_t) * ε_θ) + σ_t z
 """
-import time
+
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+import matplotlib.pyplot as plt
+import torch
+import torch.nn as nn
 
-OUT = Path(__file__).resolve().parent / "output"
-SIZE = 64    # the picture is 64x64 pixels
-T = 100      # number of noise steps
-SCALE = 4    # saved frames are enlarged 4x so the pixels are easy to see
+OUT = Path(__file__).resolve().parent
+DEVICE = torch.device("cpu")
+T = 100
+N_POINTS = 2000
+STEPS = 4000
+BATCH = 256
 SEED = 0
 
-# Noise schedule. BETAS[t] is how much noise step t adds, and it grows in a straight
-# line. The top value is 0.1 so that 100 steps end at almost pure noise. Index 0 is
-# the clean picture, so it adds nothing.
-BETAS = np.concatenate([[0.0], np.linspace(1e-4, 0.1, T)])
-ALPHAS = 1.0 - BETAS
-ALPHA_BAR = np.cumprod(ALPHAS)   # how much of the picture is left at step t (1 = all of it)
+torch.manual_seed(SEED)
 
-try:
-    FONT = ImageFont.load_default(size=16)   # caption font, Pillow 10.1 or newer
-except TypeError:
-    FONT = ImageFont.load_default()          # older Pillow only has a small one
-
-
-def make_image():
-    """Draw the test picture: a sun, a triangle, a strip of ground and the letters AI."""
-    img = Image.new("RGB", (SIZE, SIZE), (18, 24, 66))
-    d = ImageDraw.Draw(img)
-    d.ellipse((5, 4, 25, 24), fill=(255, 205, 40))
-    d.polygon([(34, 25), (60, 25), (47, 4)], fill=(230, 70, 80))
-    d.rectangle((0, 55, SIZE, SIZE), fill=(40, 170, 150))
-    letter_a = [((13, 50), (21, 31), (29, 50)), ((17, 44), (25, 44))]
-    letter_i = [((45, 31), (45, 50)), ((39, 31), (51, 31)), ((39, 50), (51, 50))]
-    for stroke in letter_a + letter_i:
-        d.line(stroke, fill=(245, 245, 245), width=3)
-    return np.asarray(img, dtype=np.float64) / 127.5 - 1.0   # pixel values in -1..1
+# --- data: two moons --------------------------------------------------------
+def two_moons(n: int, noise: float = 0.08) -> torch.Tensor:
+    n2 = n // 2
+    th = torch.linspace(0, torch.pi, n2)
+    a = torch.stack([torch.cos(th), torch.sin(th)], 1)
+    b = torch.stack([1 - torch.cos(th), 1 - torch.sin(th) - 0.5], 1)
+    x = torch.cat([a, b], 0)
+    x = x + noise * torch.randn_like(x)
+    return x[torch.randperm(n)]
 
 
-def forward_noise(x0, t, eps):
-    """Forward process: jump straight to step t by mixing the picture with noise."""
-    return np.sqrt(ALPHA_BAR[t]) * x0 + np.sqrt(1.0 - ALPHA_BAR[t]) * eps
+# --- DDPM schedule (linear β) ----------------------------------------------
+betas = torch.linspace(1e-4, 0.02, T, device=DEVICE)
+alphas = 1.0 - betas
+alpha_bars = torch.cumprod(alphas, 0)
 
 
-def train_denoiser(x0, rng, copies=16):
-    """Train the denoiser: for every step and every pixel, a straight line that guesses the noise.
-
-    For each step t we make noisy copies of the picture. We added the noise ourselves,
-    so we know the right answer, and we fit noise_guess = slope * noisy_pixel + offset
-    with least squares. With one picture the fit is exact: take the noise out of any
-    noisy copy and the same picture is left. So the denoiser ends up storing the picture.
-    """
-    slope, offset = np.zeros((T + 1, *x0.shape)), np.zeros((T + 1, *x0.shape))
-    for t in range(1, T + 1):
-        eps = rng.standard_normal((copies, *x0.shape))
-        x_t = forward_noise(x0, t, eps)
-        dx, de = x_t - x_t.mean(axis=0), eps - eps.mean(axis=0)
-        slope[t] = (dx * de).sum(axis=0) / (dx * dx).sum(axis=0)
-        offset[t] = eps.mean(axis=0) - slope[t] * x_t.mean(axis=0)
-    return slope, offset
+def q_sample(x0: torch.Tensor, t: torch.Tensor, eps: torch.Tensor) -> torch.Tensor:
+    ab = alpha_bars[t].unsqueeze(-1)
+    return ab.sqrt() * x0 + (1.0 - ab).sqrt() * eps
 
 
-def predict_noise(model, x_t, t):
-    """Ask the trained denoiser how much of x_t is noise."""
-    slope, offset = model
-    return slope[t] * x_t + offset[t]
+# --- ε_θ: tiny MLP, timestep as a scalar in [0, 1] --------------------------
+def timestep_embed(t: torch.Tensor, dim: int = 16) -> torch.Tensor:
+    """Sinusoidal timestep features, as in Vaswani et al. / DDPM."""
+    half = dim // 2
+    freqs = torch.exp(-torch.arange(half, device=t.device) * (torch.log(torch.tensor(10000.0)) / (half - 1)))
+    ang = t.float().unsqueeze(-1) * freqs
+    return torch.cat([ang.sin(), ang.cos()], -1)
 
 
-def reverse_denoise(model, shape, rng):
-    """Reverse process: start from pure noise and walk back from t=T to t=0."""
-    x = rng.standard_normal(shape)
-    frames = [x]
-    for t in range(T, 0, -1):
-        eps_guess = predict_noise(model, x, t)
-        # DDPM update: take out this step's share of the guessed noise.
-        x = (x - BETAS[t] / np.sqrt(1.0 - ALPHA_BAR[t]) * eps_guess) / np.sqrt(ALPHAS[t])
-        if t > 1:   # then add a little fresh noise back, except on the last step
-            x = x + np.sqrt(BETAS[t]) * rng.standard_normal(shape)
-        frames.append(x)
-    return frames[::-1]   # flipped, so frames[t] is the picture at step t
+class EpsNet(nn.Module):
+    def __init__(self, hidden: int = 128, tdim: int = 16):
+        super().__init__()
+        self.tdim = tdim
+        self.net = nn.Sequential(
+            nn.Linear(2 + tdim, hidden), nn.SiLU(),
+            nn.Linear(hidden, hidden), nn.SiLU(),
+            nn.Linear(hidden, hidden), nn.SiLU(),
+            nn.Linear(hidden, 2),
+        )
+
+    def forward(self, x: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
+        return self.net(torch.cat([x, timestep_embed(t, self.tdim)], -1))
 
 
-def to_frame(x, label):
-    """Turn an array into an enlarged image with a caption under it."""
-    pixels = ((np.clip(x, -1, 1) + 1.0) * 127.5).astype(np.uint8)
-    big = Image.fromarray(pixels).resize((SIZE * SCALE, SIZE * SCALE), Image.NEAREST)
-    frame = Image.new("RGB", (big.width, big.height + 26), "white")
-    frame.paste(big, (0, 0))
-    ImageDraw.Draw(frame).text((4, big.height + 3), label, fill="black", font=FONT)
-    return frame
+# --- ancestral DDPM sampler -------------------------------------------------
+@torch.no_grad()
+def sample(model: nn.Module, n: int, traj: bool = False):
+    x = torch.randn(n, 2, device=DEVICE)
+    path = [x.clone()] if traj else None
+    for t in reversed(range(T)):
+        tbat = torch.full((n,), t, device=DEVICE, dtype=torch.long)
+        eps = model(x, tbat)
+        ab, a, b = alpha_bars[t], alphas[t], betas[t]
+        mean = (x - (1 - a) / (1 - ab).sqrt() * eps) / a.sqrt()
+        if t > 0:
+            x = mean + b.sqrt() * torch.randn_like(x)
+        else:
+            x = mean
+        if traj:
+            path.append(x.clone())
+    return (x, torch.stack(path)) if traj else x
 
 
-def save_outputs(forward, reverse):
-    """Save the GIF (forward, then reverse) and a strip of six reverse steps."""
-    OUT.mkdir(exist_ok=True)
-    steps = range(0, T + 1, 4)   # every 4th step, so the GIF has a few dozen frames
-    gif = [to_frame(forward[t], f"forward: add noise, t={t}") for t in steps]
-    gif += [to_frame(reverse[t], f"reverse: remove noise, t={t}") for t in reversed(steps)]
-    hold = [80] * len(gif)   # milliseconds per frame
-    hold[0], hold[len(steps) - 1], hold[-1] = 1200, 800, 2500   # pause on start, noise, result
-    gif[0].save(OUT / "noise_to_image.gif", save_all=True, append_images=gif[1:],
-                duration=hold, loop=0)
+# --- plot helpers -----------------------------------------------------------
+LIM = (-2.2, 2.8, -1.4, 2.0)
+COLORS = {"data": "#1f4e79", "noise": "#c44e52", "gen": "#2a9d8f", "path": "#e9c46a"}
 
-    tiles = [to_frame(reverse[t], f"t={t}") for t in range(T, -1, -(T // 5))]
-    w, h = tiles[0].size
-    strip = Image.new("RGB", (6 + len(tiles) * (w + 6), h + 12), "white")   # 6 px gaps
-    for i, tile in enumerate(tiles):
-        strip.paste(tile, (6 + i * (w + 6), 6))
-    strip.save(OUT / "strip.png")
-    return len(gif)
+
+def style(ax, title):
+    ax.set_xlim(LIM[0], LIM[1])
+    ax.set_ylim(LIM[2], LIM[3])
+    ax.set_aspect("equal")
+    ax.set_title(title, fontsize=12)
+    ax.tick_params(labelsize=8)
+    ax.set_facecolor("#f7f7f5")
+    ax.grid(True, alpha=0.25, linewidth=0.5)
+
+
+def scatter(ax, x, c, s=6, a=0.7, **kw):
+    ax.scatter(x[:, 0], x[:, 1], s=s, c=c, alpha=a, linewidths=0, **kw)
+
+
+def save(fig, name):
+    p = OUT / name
+    fig.savefig(p, dpi=160, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    print("wrote", p)
 
 
 def main():
-    start = time.perf_counter()
-    rng = np.random.default_rng(SEED)
-    print(f"Toy diffusion: {SIZE}x{SIZE} picture, {T} noise steps, numpy on the CPU")
-    x0 = make_image()
-    print("1. Drew the test picture.")
+    data = two_moons(N_POINTS).to(DEVICE)
 
-    # The same noise sample goes into every frame, so the GIF dissolves instead of flickering.
-    eps = rng.standard_normal(x0.shape)
-    forward = [forward_noise(x0, t, eps) for t in range(T + 1)]
-    print(f"2. Forward: added noise in {T} steps. At t={T} the mix is "
-          f"{ALPHA_BAR[T]:.1%} picture and {1 - ALPHA_BAR[T]:.1%} noise.")
+    fig, ax = plt.subplots(figsize=(5.2, 4.4))
+    scatter(ax, data, COLORS["data"], s=8)
+    style(ax, r"Training data $x_0$ (two moons)")
+    save(fig, "fig_data.png")
 
-    t0 = time.perf_counter()
-    model = train_denoiser(x0, rng)
-    train_s = time.perf_counter() - t0
-    print(f"3. Trained the denoiser in {train_s:.2f} s: a straight line per pixel per step.")
-    print("   It saw one picture, so it memorized it. It can redraw this picture and")
-    print("   nothing else. A real model learns from many.")
+    fig, axes = plt.subplots(1, 5, figsize=(13.5, 3.0))
+    # Pick t so the injected-noise scale sqrt(1-ᾱ_t) increases gradually.
+    targets = torch.tensor([0.0, 0.10, 0.22, 0.45, 0.99])
+    sigma = (1.0 - alpha_bars).sqrt().cpu()
+    ts = [int((sigma - s).abs().argmin()) for s in targets]
+    for ax, t in zip(axes, ts):
+        tbat = torch.full((N_POINTS,), t, dtype=torch.long)
+        xt = q_sample(data, tbat, torch.randn_like(data))
+        scatter(ax, xt, COLORS["noise"] if t else COLORS["data"], s=5, a=0.65)
+        style(ax, rf"$t={t}$" + (r"  ($x_0$)" if t == 0 else r"  ($x_t$)"))
+    fig.suptitle(r"Forward process  $q(x_t\mid x_0)$  — moons dissolve into noise", fontsize=13, y=1.05)
+    fig.tight_layout()
+    save(fig, "fig_noised.png")
 
-    reverse = reverse_denoise(model, x0.shape, rng)
-    print(f"4. Reverse: started from pure noise and denoised in {T} steps. "
-          f"Pixel error vs the original: {np.abs(reverse[0] - x0).mean():.4f}.")
-    n = save_outputs(forward, reverse)
-    print(f"5. Saved noise_to_image.gif ({n} frames) and strip.png in {OUT.parent.name}/output/.")
-    print(f"Total time: {time.perf_counter() - start:.1f} s")
+    model = EpsNet().to(DEVICE)
+    opt = torch.optim.Adam(model.parameters(), lr=2e-3)
+    model.train()
+    for step in range(STEPS):
+        idx = torch.randint(0, N_POINTS, (BATCH,))
+        x0 = data[idx]
+        t = torch.randint(0, T, (BATCH,), device=DEVICE)
+        eps = torch.randn_like(x0)
+        xt = q_sample(x0, t, eps)
+        loss = ((eps - model(xt, t)) ** 2).mean()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
+        if step == 0 or (step + 1) % 500 == 0:
+            print(f"step {step+1:4d}/{STEPS}  loss={loss.item():.4f}")
+
+    model.eval()
+    gen = sample(model, N_POINTS)
+    fig, axes = plt.subplots(1, 2, figsize=(9.2, 4.4))
+    scatter(axes[0], data, COLORS["data"], s=8)
+    style(axes[0], r"Real data $x_0$")
+    scatter(axes[1], gen, COLORS["gen"], s=8)
+    style(axes[1], r"Generated samples $\hat x_0$")
+    fig.suptitle("After training, ancestral sampling recovers the moons", fontsize=13, y=1.02)
+    fig.tight_layout()
+    save(fig, "fig_samples.png")
+
+    n_cloud, n_traj = 400, 16
+    cloud, path_cloud = sample(model, n_cloud, traj=True)
+    _, path = sample(model, n_traj, traj=True)  # path[0] is t=T (noise); path[T] is t=0
+    frames = [0, T // 4, T // 2, 3 * T // 4, T]
+    labels = [rf"$t={T}$  (noise)", rf"$t={3*T//4}$", rf"$t={T//2}$", rf"$t={T//4}$", r"$t=0$  (sample)"]
+    fig, axes = plt.subplots(1, 5, figsize=(13.5, 3.0))
+    for ax, i, lab in zip(axes, frames, labels):
+        scatter(ax, data, "#cccccc", s=4, a=0.35, zorder=0)
+        scatter(ax, path_cloud[i], COLORS["gen"], s=10, a=0.75, zorder=2)
+        style(ax, lab)
+    fig.suptitle(r"Reverse process  $p_\theta(x_{t-1}\mid x_t)$  — noise becomes moons", fontsize=13, y=1.05)
+    fig.tight_layout()
+    save(fig, "fig_denoise_steps.png")
+
+    fig, ax = plt.subplots(figsize=(5.6, 4.6))
+    scatter(ax, data, "#d0d0d0", s=6, a=0.45, zorder=0)
+    p = path.cpu()
+    # Early steps are a noisy random walk; emphasize the structured second half.
+    mid = T // 2
+    for i in range(n_traj):
+        ax.plot(p[: mid + 1, i, 0], p[: mid + 1, i, 1], color=COLORS["path"], lw=0.6, alpha=0.25, zorder=1)
+        ax.plot(p[mid:, i, 0], p[mid:, i, 1], color=COLORS["path"], lw=1.1, alpha=0.9, zorder=2)
+    scatter(ax, p[0], COLORS["noise"], s=18, a=0.9, zorder=3, label=r"$x_T$ (start)")
+    scatter(ax, p[-1], COLORS["gen"], s=26, a=0.95, zorder=4, label=r"$\hat x_0$ (end)")
+    style(ax, "Denoising trajectories")
+    ax.legend(frameon=False, fontsize=9, loc="upper right")
+    save(fig, "fig_trajectory.png")
+    print("done.")
 
 
 if __name__ == "__main__":

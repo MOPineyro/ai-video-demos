@@ -2,28 +2,24 @@
 
 # 00 Toy diffusion
 
-A 64x64 picture dissolves into noise over 100 steps, then comes back out of pure noise in another 100. The script draws the picture itself, trains a tiny denoiser on it and saves `output/noise_to_image.gif` (forward, then reverse) and `output/strip.png` (six reverse steps, t=100 down to t=0). It takes a second or two on a laptop CPU with numpy and Pillow. It needs no API key and downloads nothing.
+A small PyTorch network learns to turn random noise into 2,000 points shaped like two half-moons. It's the toy from the talk, in the same three steps. The script adds noise to the data, trains the network to predict that noise, then generates new points: it starts with pure noise and subtracts the predicted noise step by step. It needs no API key and downloads nothing.
+
+The settings match the slides: 2,000 points, 100 noise steps, an MLP (a basic neural network) with three hidden layers of 128 units, and 4,000 training batches of 256 points each. The script adds noise with `x_t = sqrt(alpha_bar_t) * x_0 + sqrt(1 - alpha_bar_t) * eps`, and the loss is the mean squared error between the real noise and the network's guess.
 
 ## Run
 
-The easiest way to try it is the notebook. Click the badge above to open `toy_diffusion.ipynb` in Colab, then pick Runtime > Run all. To run the script yourself:
+Click the badge above to open `toy_diffusion.ipynb` in Colab, then pick Runtime > Run all. Colab already has PyTorch and matplotlib. To run the script on your own machine:
 
 ```bash
-python3 00-toy-diffusion/toy_diffusion.py   # from the repo root
-python3 toy_diffusion.py                    # or from inside this folder
+pip install torch matplotlib
+python3 toy_diffusion.py   # from inside this folder
 ```
 
-## What's real
-
-- The forward step is the DDPM closed form, `x_t = sqrt(alpha_bar_t) * x0 + sqrt(1 - alpha_bar_t) * eps`, with a linear beta schedule. `alpha_bar_t` is how much of the picture is left at step t.
-- Training adds noise to the picture, then fits a model to guess the noise it added. Generation is the DDPM loop: start from pure noise, subtract the predicted noise, and repeat.
+Training and sampling finish in well under a minute on a CPU. The script saves five figures next to itself: `fig_data.png`, `fig_noised.png`, `fig_samples.png`, `fig_denoise_steps.png` and `fig_trajectory.png`. The notebook shows the same five under its cells.
 
 ## What's simplified
 
-- The denoiser trains on one picture, so it memorizes that picture and can't draw anything else. A real model trains on a huge set of images or clips, and that's what lets it make new ones.
-- The denoiser is a straight line per pixel per step, fitted with least squares in about 0.1 s. A real one is a large neural network trained with gradient descent on the same guess-the-noise error.
-- There's no prompt and no compression step, and the output is one still picture, not video.
-
-## How it maps to video models
-
-Video models run this same loop on compressed latents instead of pixels. An autoencoder shrinks the frames first. The denoiser is a large neural network, and a text prompt steers every step. Keeping faces, lighting and motion stable across frames is the hard part, and this toy doesn't show it.
+- A sample here is one point, which is two numbers, and there's no prompt. A video model's sample is a whole clip, and a prompt steers every step.
+- The toy's 100 steps stop while some of the data is still in the mix: alpha-bar ends near 0.36. Full-size models keep adding noise until almost nothing else is left.
+- Video models run this loop on compressed latents instead of pixels. An autoencoder shrinks the clip first, and the network is a large transformer that looks across space and time.
+- Keeping identity, lighting and physics steady across every frame is the hard part of video, and this toy doesn't show it.
