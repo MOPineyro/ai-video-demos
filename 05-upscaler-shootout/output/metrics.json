@@ -1,0 +1,67 @@
+{
+  "reference": "05-upscaler-shootout/input/ground_truth_1080p.mp4",
+  "reference_size": "1920x1080",
+  "method": "ffmpeg psnr and ssim filters; candidates scaled to reference size with lanczos, frames aligned by index (setpts=N/24/TB)",
+  "results": [
+    {
+      "label": "ffmpeg bicubic (local baseline)",
+      "path": "05-upscaler-shootout/output/ffmpeg_bicubic_1080p.mp4",
+      "native": "1920x1080",
+      "fps": "24000/1001",
+      "frames_compared": 120,
+      "psnr_y": 34.483354,
+      "psnr_avg": 36.0269,
+      "psnr_min": 35.764775,
+      "ssim_y": 0.955347,
+      "ssim_all": 0.964393
+    },
+    {
+      "label": "FlashVSR+ (turbo)",
+      "path": "05-upscaler-shootout/output/flashvsr_plus.mp4",
+      "native": "1922x1080",
+      "fps": "24000/1001",
+      "frames_compared": 120,
+      "psnr_y": 25.332107,
+      "psnr_avg": 26.909266,
+      "psnr_min": 26.416741,
+      "ssim_y": 0.768873,
+      "ssim_all": 0.831648
+    },
+    {
+      "label": "SeedVR2",
+      "path": "05-upscaler-shootout/output/seedvr2.mp4",
+      "native": "1936x1088",
+      "fps": "24/1",
+      "frames_compared": 120,
+      "psnr_y": 28.203385,
+      "psnr_avg": 29.605699,
+      "psnr_min": 28.906006,
+      "ssim_y": 0.86936,
+      "ssim_all": 0.892895
+    },
+    {
+      "label": "Topaz Proteus (precision)",
+      "path": "05-upscaler-shootout/output/topaz_proteus.mp4",
+      "native": "1920x1080",
+      "fps": "24000/1001",
+      "frames_compared": 120,
+      "psnr_y": 31.26576,
+      "psnr_avg": 32.584012,
+      "psnr_min": 31.814946,
+      "ssim_y": 0.936419,
+      "ssim_all": 0.94684
+    },
+    {
+      "label": "Topaz Starlight Precise 2.6",
+      "path": "05-upscaler-shootout/output/topaz_starlight.mp4",
+      "native": "1918x1078",
+      "fps": "24000/1001",
+      "frames_compared": 120,
+      "psnr_y": 25.610697,
+      "psnr_avg": 27.239242,
+      "psnr_min": 26.768597,
+      "ssim_y": 0.779039,
+      "ssim_all": 0.830698
+    }
+  ]
+}

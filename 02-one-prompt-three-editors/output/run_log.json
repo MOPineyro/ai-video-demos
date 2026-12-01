@@ -1,0 +1,31 @@
+{
+  "run_at_utc": "2026-12-01T05:33:07Z",
+  "note": "Pre-rendered run via the fal MCP. duration_s is fal processing time; wall_s is submit to finish including queue wait.",
+  "steps": [
+    {
+      "key": "flux3",
+      "endpoint": "blackforestlabs/flux-3/edit-video",
+      "request_id": "01a23017-ab58-7132-8e26-ad140eaecea6",
+      "duration_s": 40.37,
+      "wall_s": 40.43,
+      "seed": 586974630,
+      "output": "output/flux3_snowy_night.mp4"
+    },
+    {
+      "key": "gemini",
+      "endpoint": "google/gemini-omni-flash/v1.2/edit",
+      "request_id": "01a23017-abd9-7e90-bb9d-3a39d5b79d6a",
+      "duration_s": 55.54,
+      "wall_s": 55.6,
+      "output": "output/gemini_omni_flash_snowy_night.mp4"
+    },
+    {
+      "key": "kling",
+      "endpoint": "kling/v4/video-to-video/edit",
+      "request_id": "01a23017-ab04-75d0-bca3-055838d39a8e",
+      "duration_s": 89.08,
+      "wall_s": 89.15,
+      "output": "output/kling_v4_snowy_night.mp4"
+    }
+  ]
+}

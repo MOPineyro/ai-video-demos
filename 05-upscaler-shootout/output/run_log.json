@@ -1,0 +1,44 @@
+{
+  "run_at_utc": "2026-12-01T05:33:07Z",
+  "note": "Pre-rendered run via the fal MCP. duration_s is fal processing time; wall_s is submit to finish including queue wait.",
+  "steps": [
+    {
+      "key": "bicubic",
+      "tool": "ffmpeg scale flags=bicubic (local)",
+      "wall_s": 0.85
+    },
+    {
+      "key": "flashvsr",
+      "endpoint": "openimaginglab/flashvsr-plus",
+      "request_id": "01a23017-ab24-78f0-b8c6-b71eeff043e4",
+      "duration_s": 11.16,
+      "wall_s": 11.37,
+      "output": "output/flashvsr_plus.mp4"
+    },
+    {
+      "key": "seedvr2",
+      "endpoint": "fal-ai/seedvr/upscale/video",
+      "request_id": "01a23017-cea2-7940-be3f-7cf6532126b7",
+      "duration_s": 191.02,
+      "wall_s": 191.17,
+      "output": "output/seedvr2.mp4"
+    },
+    {
+      "key": "proteus",
+      "endpoint": "topaz/upscale/video/precision",
+      "request_id": "01a23017-ceb4-7f93-a687-b28828e1c7b2",
+      "duration_s": 31.19,
+      "wall_s": 34.27,
+      "output": "output/topaz_proteus.mp4"
+    },
+    {
+      "key": "starlight",
+      "endpoint": "topaz/upscale/video/generative",
+      "request_id": "01a23017-ce6e-7710-99f9-e9d94a514631",
+      "duration_s": 100.52,
+      "wall_s": 100.57,
+      "model": "Starlight Precise 2.6",
+      "output": "output/topaz_starlight.mp4"
+    }
+  ]
+}

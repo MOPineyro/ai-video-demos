@@ -1,0 +1,16 @@
+{
+  "run_at_utc": "2026-12-01T05:33:07Z",
+  "note": "Pre-rendered run via the fal MCP. duration_s is fal processing time; wall_s is submit to finish including queue wait.",
+  "steps": [
+    {
+      "key": "dub",
+      "endpoint": "veed/dubbing",
+      "request_id": "01a23017-abd4-75d3-a451-6aba70c589df",
+      "duration_s": 52.17,
+      "wall_s": 52.39,
+      "target_language": "es",
+      "source_language": "en",
+      "output": "output/talking_head_10s_es.mp4"
+    }
+  ]
+}

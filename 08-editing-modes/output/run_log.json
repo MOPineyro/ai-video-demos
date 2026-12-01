@@ -1,0 +1,178 @@
+{
+  "run_at_utc": "2026-12-01T17:59:46Z",
+  "note": "Pre-rendered run via the fal MCP. duration_s is fal processing time (started_at to ended_at); wall_s is submit to finish including queue wait (sent_at to ended_at), both from fal request history. The FLUX prep images ran first, then the mode calls in parallel. seed is the value sent in the request; extend, retake, FLUX 3 and Kling v4 take no seed. Steps with a status are earlier attempts kept for the record. A rerun with run.py logs wall_s only, because fal_client.subscribe does not return the request id or processing time.",
+  "steps": [
+    {
+      "key": "character",
+      "mode": "ingredients",
+      "endpoint": "blackforestlabs/flux-3/text-to-image",
+      "request_id": "01a232b3-4b87-7741-af0f-b76015b39f12",
+      "duration_s": 14.7,
+      "wall_s": 17.6,
+      "seed": null,
+      "prompt": "Full-body studio photograph of an elderly lighthouse keeper standing and facing the camera: short grey beard, weathered kind face, bright yellow raincoat and yellow rain hat, dark rubber boots, holding a brass storm lantern in his right hand. Plain light grey seamless background, even soft light, the whole figure in frame with space around it, sharp detail, photorealistic, no text.",
+      "output": "input/character_keeper.png"
+    },
+    {
+      "key": "night_keyframe",
+      "mode": "keyframes",
+      "endpoint": "blackforestlabs/flux-3/edit-image",
+      "request_id": "01a232b3-4ba8-7380-9254-736546b1b3a6",
+      "duration_s": 51.9,
+      "wall_s": 58.1,
+      "seed": null,
+      "prompt": "Keep the exact same framing, lighthouse, rocks, shoreline and composition. Change the time and weather to a stormy night: dark blue-black sky with heavy storm clouds, rain streaks, much bigger waves smashing on the rocks with tall white spray, no seagulls, and the lighthouse lamp shining brightly with a strong beam of light reaching out to the left across the sea. Photorealistic, no text.",
+      "output": "input/lighthouse_night_keyframe.png"
+    },
+    {
+      "key": "clay_frame0",
+      "mode": "restyle",
+      "endpoint": "blackforestlabs/flux-3/edit-image",
+      "request_id": "01a232b3-4ba0-7840-8e62-343370accc9d",
+      "duration_s": 31.3,
+      "wall_s": 34.5,
+      "seed": null,
+      "prompt": "Turn this photo into a claymation stop-motion scene. Keep the exact same composition, camera angle, buildings, signs, cars and every person in the same place and pose. Everything is handmade from plasticine and modelling clay: soft rounded shapes, visible fingerprints and tool marks, slightly chunky proportions, bright saturated colors, miniature film set lighting.",
+      "output": "input/crosswalk_frame0_clay.png"
+    },
+    {
+      "key": "inpaint",
+      "mode": "inpaint",
+      "endpoint": "fal-ai/ltx-2.3-quality/inpaint",
+      "request_id": "01a232b3-4ba4-7360-930c-e100a8ef3ab4",
+      "duration_s": 154.2,
+      "wall_s": 289.1,
+      "seed": 20261201,
+      "prompt": "A bright red rectangular sign with a large white coffee cup icon and no lettering, mounted flat on the grey building facade above the store entrance, daylight, sharp detail, completely still.",
+      "output": "01-inpaint/output/inpaint.mp4"
+    },
+    {
+      "key": "outpaint",
+      "mode": "outpaint",
+      "endpoint": "fal-ai/ltx-2.3-quality/outpaint",
+      "request_id": "01a232b3-4b40-77b3-ba87-936bda10d891",
+      "duration_s": 60.5,
+      "wall_s": 148.3,
+      "seed": 20261201,
+      "prompt": "The same busy downtown intersection seen wider: more glass office buildings, storefronts, traffic lights and pedestrians continue naturally on the left and right, same afternoon sunlight, same fixed camera.",
+      "output": "02-outpaint/output/outpaint.mp4"
+    },
+    {
+      "key": "ingredients",
+      "mode": "ingredients",
+      "endpoint": "kling/v4/reference-to-video",
+      "request_id": "01a232c2-15ca-7d53-8528-94d315df8c2f",
+      "duration_s": 75.7,
+      "wall_s": 75.8,
+      "seed": null,
+      "prompt": "The elderly lighthouse keeper from @Image1, in his yellow raincoat and yellow rain hat and carrying his brass storm lantern, walks slowly along the wet rocks toward the camera, with the white lighthouse and the sunset sky from @Image2 behind him. He swings the lantern, waves break on the rocks and throw up spray, and his raincoat flaps in the wind. Cinematic, natural motion, one continuous shot.",
+      "output": "03-ingredients/output/ingredients.mp4"
+    },
+    {
+      "key": "ingredients_ltx",
+      "mode": "ingredients",
+      "endpoint": "fal-ai/ltx-2.3-quality/ingredient",
+      "request_id": "01a232bb-7beb-79a2-ba91-1f865937f637",
+      "duration_s": 86.5,
+      "wall_s": 163.7,
+      "seed": 20261201,
+      "prompt": "Reference sheet: an elderly lighthouse keeper with a short grey beard, a yellow raincoat and yellow rain hat, black rubber boots, carrying a brass storm lantern; and a white lighthouse on a dark rocky headland at sunset with waves breaking on the rocks. Generated video: the lighthouse keeper walks slowly along the wet rocks toward the camera, swinging the brass lantern, with the white lighthouse and the pink and orange sunset sky behind him; waves break on the rocks and throw up spray, and his raincoat flaps in the wind. Cinematic, natural motion, one continuous shot.",
+      "output": "03-ingredients/output/ingredients_ltx_sheet.mp4"
+    },
+    {
+      "key": "keyframes",
+      "mode": "keyframes",
+      "endpoint": "fal-ai/ltx-2.3-22b/image-to-video",
+      "request_id": "01a232b5-93f6-7372-88fd-513f28180a63",
+      "duration_s": 116.8,
+      "wall_s": 471.3,
+      "seed": 20261201,
+      "prompt": "The sunset fades into a stormy night: dark clouds roll in over the sky, rain starts to fall, the waves grow bigger and smash against the rocks with tall spray, the seagulls fly away, and the lighthouse lamp brightens and sends a strong beam of light out over the sea. Fixed camera, one continuous shot.",
+      "output": "04-keyframes/output/keyframes.mp4"
+    },
+    {
+      "key": "extend",
+      "mode": "extend",
+      "endpoint": "fal-ai/ltx-2.3/extend-video",
+      "request_id": "01a232b3-4be2-7f03-be67-239360095dfb",
+      "duration_s": 61.8,
+      "wall_s": 61.9,
+      "seed": null,
+      "prompt": "The man in the dark shirt keeps walking to the right across the crosswalk, cars keep driving through the intersection from left to right, other pedestrians wait and cross, same fixed street camera, sunny afternoon.",
+      "output": "05-extend/output/extend.mp4"
+    },
+    {
+      "key": "retake",
+      "mode": "retake",
+      "endpoint": "fal-ai/ltx-2.3/retake-video",
+      "request_id": "01a232bc-8771-7d00-9938-52cf4255ed7e",
+      "duration_s": 60.7,
+      "wall_s": 60.8,
+      "seed": null,
+      "prompt": "The same man keeps talking with the same face, glasses, maroon shirt and studio lighting. While he talks he turns his head, raises his hand and points over his shoulder at the big full moon on the screen behind him, then turns back to the camera.",
+      "output": "06-retake/output/retake.mp4"
+    },
+    {
+      "key": "restyle",
+      "mode": "restyle",
+      "endpoint": "fal-ai/ltx-2.3-quality/reference-video-to-video",
+      "request_id": "01a232b5-940d-7bd0-b8ff-c32ddd57ef30",
+      "duration_s": 47.8,
+      "wall_s": 104.8,
+      "seed": 20261201,
+      "prompt": "A claymation stop-motion film of a busy city intersection: handmade plasticine people, cars, a bus and buildings with visible fingerprints and soft clay textures, bright saturated colors, miniature set lighting. Pedestrians walk across the crosswalk and cars drive past exactly as in the source video, same fixed camera.",
+      "output": "07-restyle/output/restyle.mp4"
+    },
+    {
+      "key": "camera",
+      "mode": "camera",
+      "endpoint": "fal-ai/ltx-2.3-22b/image-to-video",
+      "request_id": "01a232b3-4bbc-75d0-aab8-e9289f9e7634",
+      "duration_s": 79.6,
+      "wall_s": 80.4,
+      "seed": 20261201,
+      "prompt": "The camera rises smoothly straight up like a crane shot, revealing more of the sunset sky and clouds as the lighthouse and rocks sink lower in the frame. Waves keep rolling in and breaking on the rocks, the lighthouse lamp glows, seagulls glide. One continuous shot.",
+      "output": "08-camera/output/camera.mp4"
+    },
+    {
+      "key": "ingredients_ltx_try1",
+      "mode": "ingredients",
+      "endpoint": "fal-ai/ltx-2.3-quality/ingredient",
+      "request_id": "01a232b5-9402-74d2-adbf-d46d7cbc320f",
+      "duration_s": 56.8,
+      "wall_s": 56.9,
+      "seed": 20261201,
+      "prompt": "Reference sheet: an elderly lighthouse keeper with a short grey beard, a yellow raincoat and yellow rain hat, black rubber boots, carrying a brass storm lantern; and a white lighthouse on a dark rocky headland at sunset with waves breaking on the rocks. Generated video: the lighthouse keeper walks slowly along the wet rocks toward the camera, swinging the brass lantern, with the white lighthouse and the pink and orange sunset sky behind him; waves break on the rocks and throw up spray, and his raincoat flaps in the wind. Cinematic, natural motion, one continuous shot.",
+      "output": "03-ingredients/output/ingredients_ltx_try1_sheet_echo.mp4",
+      "status": "superseded",
+      "note": "reference_strength left at its default of 1.0. The clip replays the sheet layout instead of a scene, so it was rerun at 0.6 (ingredients_ltx)."
+    },
+    {
+      "key": "ingredients_kling_try1",
+      "mode": "ingredients",
+      "endpoint": "kling/v4/reference-to-video",
+      "request_id": "01a232bf-7cc9-74b3-ae63-cdafe6f22e36",
+      "duration_s": 0.1,
+      "wall_s": 0.1,
+      "seed": null,
+      "prompt": "@Element1, an elderly lighthouse keeper in a yellow raincoat and yellow rain hat carrying a brass storm lantern, walks slowly along the wet rocks toward the camera, with the white lighthouse and the sunset sky from @Image1 behind him. He swings the lantern, waves break on the rocks and throw up spray, and his raincoat flaps in the wind. Cinematic, natural motion, one continuous shot.",
+      "output": null,
+      "status": "failed",
+      "error": "422 value_error at elements.0: An element needs either frontal_image_url with reference_image_urls, or video_url, but not both.",
+      "note": "Sent the character as an element with only a frontal image. Retried once with both images in image_urls (ingredients)."
+    },
+    {
+      "key": "retake_try1",
+      "mode": "retake",
+      "endpoint": "fal-ai/ltx-2.3/retake-video",
+      "request_id": "01a232b3-4bbb-79f0-9527-538a52767e4c",
+      "duration_s": 35.5,
+      "wall_s": 35.6,
+      "seed": null,
+      "prompt": "The same man keeps talking to the camera with the same face, glasses, maroon shirt and studio lighting. Behind him, the full moon on the screen turns a deep coppery red, like the moon during a total lunar eclipse.",
+      "output": "06-retake/output/retake_try1_red_moon_ignored.mp4",
+      "status": "superseded",
+      "note": "The 1.5 s to 4.0 s window was regenerated but the moon stayed grey, so the edit was hard to see. Rerun with a short pointing gesture that starts and ends in the original pose (retake)."
+    }
+  ]
+}

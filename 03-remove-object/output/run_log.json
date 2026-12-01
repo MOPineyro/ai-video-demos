@@ -1,0 +1,20 @@
+{
+  "run_at_utc": "2026-12-01T05:33:07Z",
+  "note": "Pre-rendered run via the fal MCP. duration_s is fal processing time; wall_s is submit to finish including queue wait.",
+  "steps": [
+    {
+      "key": "void",
+      "endpoint": "fal-ai/void-video-inpainting",
+      "request_id": "01a23017-ab15-7053-bfaf-839134dfdfc1",
+      "duration_s": 54.95,
+      "wall_s": 120.83,
+      "seed": 1163306479,
+      "mask_prompt": "the man in the black t-shirt and jeans walking across the crosswalk",
+      "model_timings": {
+        "mask_generation_s": 11.1,
+        "pass1_inference_s": 33.4
+      },
+      "output": "output/void_pedestrian_removed.mp4"
+    }
+  ]
+}

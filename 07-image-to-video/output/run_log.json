@@ -1,0 +1,33 @@
+{
+  "run_at_utc": "2026-12-01T16:36:18Z",
+  "note": "Pre-rendered run via the fal MCP. duration_s is fal processing time (started_at to ended_at); wall_s is submit to finish including queue wait (sent_at to ended_at), both from fal request history. The two image-to-video jobs ran in parallel. H3 Max does not echo its seed; the value shown is the one sent in the request. FLUX 3 and Kling v4 take no seed.",
+  "steps": [
+    {
+      "key": "still",
+      "endpoint": "blackforestlabs/flux-3/text-to-image",
+      "request_id": "01a23271-bf70-7173-98bf-9f2f383bb3d8",
+      "duration_s": 17.8,
+      "wall_s": 17.88,
+      "seed": null,
+      "output": "input/still.png"
+    },
+    {
+      "key": "h3max",
+      "endpoint": "minimax/h3-max/image-to-video",
+      "request_id": "01a23272-7274-73a1-a6fd-2194dd776113",
+      "duration_s": 6.48,
+      "wall_s": 6.52,
+      "seed": 20261201,
+      "output": "output/h3max_i2v.mp4"
+    },
+    {
+      "key": "kling",
+      "endpoint": "kling/v4/image-to-video",
+      "request_id": "01a23272-7272-75f1-94fb-83d972fc4ff2",
+      "duration_s": 287.7,
+      "wall_s": 287.77,
+      "seed": null,
+      "output": "output/kling_v4_i2v.mp4"
+    }
+  ]
+}

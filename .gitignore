@@ -1,0 +1,52 @@
+# working files
+_work/
+_downloads/
+fable-pack/
+_old/
+__pycache__/
+*.pyc
+.venv*/
+.DS_Store
+.env
+.env.*
+
+# logs and briefs
+*.log
+*_BRIEF.md
+BRIEF.md
+TIMING_CUTS.md
+deck-critique.md
+
+# price-captioned renders
+*_withprice.mp4
+
+# decks and backups
+*.pptx
+*.key
+*.bak
+*-backup*
+
+# large intermediates and inputs
+*/input/
+*/*/input/
+*/frames/
+*/output/*.mp4
+*/output/*.mov
+*/output/*.png
+*/output/*.jpg
+*/*/output/*.mp4
+!*/output/comparison*.mp4
+!*/*/output/comparison*.mp4
+!08-editing-modes/output/overview_grid.mp4
+08-editing-modes/output/overview_montage.mp4
+
+# talk materials and research notes (not part of the demo repo)
+talk-script.md
+cheat-sheet.md
+fal-editing-models.md
+
+# toy diffusion outputs shown on GitHub
+!00-toy-diffusion/output/strip.png
+
+# talk material, not part of the demo repo
+CODE_LINKS.md

@@ -1,0 +1,27 @@
+{
+  "run_at_utc": "2026-12-01T05:33:07Z",
+  "note": "Pre-rendered run via the fal MCP. duration_s is fal processing time; wall_s is submit to finish including queue wait.",
+  "steps": [
+    {
+      "key": "relight",
+      "endpoint": "minimax/h3-max/relight",
+      "request_id": "01a23017-ab03-7692-a515-6ea0e83a422b",
+      "duration_s": 65.09,
+      "wall_s": 65.16,
+      "seed": 2002234635,
+      "output": "output/step1_relit_768p.mp4"
+    },
+    {
+      "key": "reframe",
+      "endpoint": "minimax/h3-max/reframe-video",
+      "request_id": "01a2324e-570e-7ee2-87ab-7b67ffe9972a",
+      "duration_s": 27.26,
+      "wall_s": 27.31,
+      "aspect_ratio": "9:16",
+      "resolution": "768p",
+      "seed": 1928554799,
+      "placement": {"x": 0, "y": 452, "width": 768, "height": 438},
+      "output": "output/step2_reframed_9x16.mp4"
+    }
+  ]
+}
