@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tiny 2D DDPM (Ho et al., 2020) on a two-moons dataset.
 
-Intended as a slide-ready, CPU-friendly toy: trains in well under a minute,
+Intended as a slide-ready toy: trains in a few seconds on a laptop CPU,
 then writes figures of the data, the forward noising process, generated
 samples, and a few denoising trajectories.
 
@@ -49,7 +49,7 @@ def q_sample(x0: torch.Tensor, t: torch.Tensor, eps: torch.Tensor) -> torch.Tens
     return ab.sqrt() * x0 + (1.0 - ab).sqrt() * eps
 
 
-# --- ε_θ: tiny MLP, timestep as a scalar in [0, 1] --------------------------
+# --- ε_θ: tiny MLP, timestep as a 16-value sine/cosine embedding ------------
 def timestep_embed(t: torch.Tensor, dim: int = 16) -> torch.Tensor:
     """Sinusoidal timestep features, as in Vaswani et al. / DDPM."""
     half = dim // 2
@@ -136,7 +136,7 @@ def main():
         xt = q_sample(data, tbat, torch.randn_like(data))
         scatter(ax, xt, COLORS["noise"] if t else COLORS["data"], s=5, a=0.65)
         style(ax, rf"$t={t}$" + (r"  ($x_0$)" if t == 0 else r"  ($x_t$)"))
-    fig.suptitle(r"Forward process  $q(x_t\mid x_0)$  — moons dissolve into noise", fontsize=13, y=1.05)
+    fig.suptitle(r"Forward process  $q(x_t\mid x_0)$:  moons dissolve into noise", fontsize=13, y=1.05)
     fig.tight_layout()
     save(fig, "fig_noised.png")
 
@@ -177,7 +177,7 @@ def main():
         scatter(ax, data, "#cccccc", s=4, a=0.35, zorder=0)
         scatter(ax, path_cloud[i], COLORS["gen"], s=10, a=0.75, zorder=2)
         style(ax, lab)
-    fig.suptitle(r"Reverse process  $p_\theta(x_{t-1}\mid x_t)$  — noise becomes moons", fontsize=13, y=1.05)
+    fig.suptitle(r"Reverse process  $p_\theta(x_{t-1}\mid x_t)$:  noise becomes moons", fontsize=13, y=1.05)
     fig.tight_layout()
     save(fig, "fig_denoise_steps.png")
 

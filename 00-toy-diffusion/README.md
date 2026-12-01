@@ -15,7 +15,7 @@ pip install torch matplotlib
 python3 toy_diffusion.py   # from inside this folder
 ```
 
-Training and sampling finish in well under a minute on a CPU. The script saves five figures next to itself: `fig_data.png`, `fig_noised.png`, `fig_samples.png`, `fig_denoise_steps.png` and `fig_trajectory.png`. The notebook shows the same five under its cells.
+Training and sampling finish in a few seconds on a laptop CPU. The script saves five figures next to itself: `fig_data.png`, `fig_noised.png`, `fig_samples.png`, `fig_denoise_steps.png` and `fig_trajectory.png`. The notebook shows the same five under its cells.
 
 ## What's simplified
 
